@@ -194,6 +194,7 @@
       font-size: 14px;
       margin-bottom: 8px;
       color: #8b949e;
+      gap: 10px;
     }
 
     .summary-row.total {
@@ -230,6 +231,11 @@
     .submit-btn.green {
       background: linear-gradient(90deg, #16a34a, #22c55e);
       box-shadow: 0 6px 20px rgba(34, 197, 94, 0.28);
+    }
+
+    .submit-btn.blue {
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
     }
 
     .limit-banner {
@@ -318,6 +324,13 @@
 
     .claim-box.show {
       display: block;
+    }
+
+    .pay-note {
+      font-size: 13px;
+      color: #c9d1d9;
+      line-height: 1.5;
+      margin-bottom: 14px;
     }
 
     .order-item {
@@ -566,7 +579,7 @@
     <div id="ordersList"></div>
   </main>
 
-  <!-- 4-SAHIFA: PROFIL -->
+  <!-- 4-SAHIFA: PROFIL VA TO'LOV -->
   <main class="container page" id="page-profile">
     <div class="section-title">Shaxsiy kabinet</div>
     <div class="card-box">
@@ -591,6 +604,22 @@
         <span id="profOrders" style="color:#fff;font-weight:600;">0 ta</span>
       </div>
     </div>
+
+    <div class="section-title">💳 Hisobni to'ldirish</div>
+    <div class="card-box">
+      <p class="pay-note">
+        Tugmani bossangiz, to‘g‘ridan-to‘g‘ri admin (<b style="color:#58a6ff;" id="adminHandleText">@admin_username</b>) bilan chatga o‘tasiz. O‘sha yerda to‘lov tafsilotlari va chekni yuborib, balansingizni to‘ldirishingiz mumkin.
+      </p>
+
+      <div class="input-group">
+        <label for="topupAmount">Summa (ixtiyoriy, so‘m)</label>
+        <input type="number" id="topupAmount" placeholder="Masalan: 20000" min="1000" step="1000" />
+      </div>
+
+      <button class="submit-btn blue" type="button" onclick="goToAdminPayment()">
+        💳 Pul o‘tkazish (Adminga o‘tish)
+      </button>
+    </div>
   </main>
 
   <nav class="bottom-nav">
@@ -613,6 +642,11 @@
   </nav>
 
   <script>
+    // Admin username'ni o'zingiznikiga yozing (masalan: "shoxinur007"):
+    const PAYMENT_CONFIG = {
+      adminUsername: "admin_username"
+    };
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
@@ -637,6 +671,36 @@
     let timerId = null;
     let gameActive = false;
     let rewardUnlocked = false;
+
+    function cleanAdminUsername() {
+      return PAYMENT_CONFIG.adminUsername.replace(/^@+/, "").trim();
+    }
+
+    function applyPaymentConfig() {
+      const handle = cleanAdminUsername();
+      document.getElementById("adminHandleText").textContent = handle ? "@" + handle : "@admin_username";
+    }
+
+    function goToAdminPayment() {
+      const handle = cleanAdminUsername();
+      if (!handle || handle === "admin_username") {
+        showToast("Kodda adminUsername ni o'zingizning username'ingizga o'zgartiring!", true);
+        return;
+      }
+
+      const amount = Number(document.getElementById("topupAmount").value) || 0;
+      const msgText = amount > 0
+        ? `Assalomu alaykum! InstaBoost balansini ${formatSum(amount)} ga to'ldirmoqchiman.`
+        : `Assalomu alaykum! InstaBoost balansini to'ldirmoqchiman.`;
+
+      const tgUrl = `https://t.me/${handle}?text=${encodeURIComponent(msgText)}`;
+
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(tgUrl);
+      } else {
+        window.open(tgUrl, "_blank");
+      }
+    }
 
     function getTodayKey() {
       const now = new Date();
@@ -689,7 +753,7 @@
       toast.style.display = "block";
       setTimeout(() => {
         toast.style.display = "none";
-      }, 2800);
+      }, 3000);
     }
 
     function isValidInstaUrl(url) {
@@ -754,7 +818,7 @@
         return;
       }
       if (total > balance) {
-        showToast("Balans yetarli emas!", true);
+        showToast("Balans yetarli emas! Profil bo'limidan hisobni to'ldiring.", true);
         return;
       }
 
@@ -908,6 +972,7 @@
       document.getElementById("profUser").textContent = u.username ? "@" + u.username : "Kiritilmagan";
     }
 
+    applyPaymentConfig();
     updatePrice();
     renderBalance();
     renderOrders();
